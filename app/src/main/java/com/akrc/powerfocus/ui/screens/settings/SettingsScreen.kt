@@ -1,0 +1,140 @@
+package com.akrc.powerfocus.ui.screens.settings
+
+import android.widget.Toast
+import androidx.compose.animation.*
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import com.akrc.powerfocus.data.preferences.ThemeConfig
+import com.akrc.powerfocus.data.preferences.UserPreferences
+import com.akrc.powerfocus.data.preferences.UserPreferencesRepository
+import com.akrc.powerfocus.ui.navigation.Screen
+import kotlinx.coroutines.launch
+
+@Composable
+fun SettingsScreen(
+    preferencesRepository: UserPreferencesRepository,
+    innerPadding: PaddingValues,
+    navController: NavController,
+    onOpenPermissions: () -> Unit
+) {
+    val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
+    val coroutineScope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    
+    var showChangelogSheet by remember { mutableStateOf(false) }
+    var showWhitelistSheet by remember { mutableStateOf(false) }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(
+                top = innerPadding.calculateTopPadding() + 16.dp,
+                bottom = innerPadding.calculateBottomPadding() + 100.dp
+            )
+        ) {
+            item {
+                GeneralSettings(
+                    preferences = preferences,
+                    onAccessibilityDisabledChange = { disabled -> coroutineScope.launch { preferencesRepository.setAccessibilityDisabled(disabled) } },
+                    onSetTarget = { mins -> coroutineScope.launch { preferencesRepository.setScreenTimeTarget(mins) } },
+                    onSetEmergencyRecharge = { mins -> coroutineScope.launch { preferencesRepository.setEmergencyRechargeDuration(mins) } },
+                    onSetDelayAppDuration = { secs -> coroutineScope.launch { preferencesRepository.setDelayAppDuration(secs) } },
+                    onShowWhitelistSheetChange = { showWhitelistSheet = it },
+                    onOpenPermissions = onOpenPermissions
+                )
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(16.dp))
+                PreferenceCategory(title = "Categories")
+                
+                SettingsActionItem(
+                    title = "Features",
+                    summary = "Mindful Gateway, Session Overlay, Early Kick, and more",
+                    onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Features")) },
+                    icon = Icons.Outlined.AutoFixHigh,
+                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                )
+                
+                Spacer(modifier = Modifier.height(4.dp))
+                SettingsActionItem(
+                    title = "Appearance",
+                    summary = "Theme, Fonts, Dynamic Colors, and Layout",
+                    onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Appearance")) },
+                    icon = Icons.Outlined.Palette,
+                    shape = RoundedCornerShape(8.dp)
+                )
+                
+                Spacer(modifier = Modifier.height(4.dp))
+                SettingsActionItem(
+                    title = "Data Management",
+                    summary = "Backup, Restore, and Usage Sync",
+                    onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Data Management")) },
+                    icon = Icons.Outlined.Storage,
+                    shape = if (preferences.developerModeEnabled) RoundedCornerShape(8.dp) else RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                )
+
+                if (preferences.developerModeEnabled) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    SettingsActionItem(
+                        title = "Developer",
+                        summary = "Advanced debugging and experimental tools",
+                        onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Developer")) },
+                        icon = Icons.Outlined.BugReport,
+                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                    )
+                }
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(16.dp))
+                AboutSettings(
+                    developerModeEnabled = preferences.developerModeEnabled,
+                    onDeveloperModeChange = { enabled -> coroutineScope.launch { preferencesRepository.setDeveloperModeEnabled(enabled) } },
+                    onViewChangelog = { showChangelogSheet = true }
+                )
+            }
+        }
+    }
+
+    if (showChangelogSheet) {
+        val isDark = when (preferences.themeConfig) {
+            ThemeConfig.FOLLOW_SYSTEM -> isSystemInDarkTheme()
+            ThemeConfig.LIGHT -> false
+            ThemeConfig.DARK -> true
+        }
+        com.akrc.powerfocus.ui.components.ChangelogBottomSheet(
+            useExpressiveColors = preferences.expressiveColors,
+            isDark = isDark,
+            onDismiss = { showChangelogSheet = false }
+        )
+    }
+
+    if (showWhitelistSheet) {
+        WhitelistBottomSheet(
+            initialWhitelisted = preferences.whitelistedPackages,
+            onDismiss = { showWhitelistSheet = false },
+            onSave = { packages ->
+                coroutineScope.launch {
+                    preferencesRepository.setWhitelistedPackages(packages)
+                }
+                showWhitelistSheet = false
+            }
+        )
+    }
+}
+

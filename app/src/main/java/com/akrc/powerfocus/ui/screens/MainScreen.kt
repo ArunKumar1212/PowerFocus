@@ -1,0 +1,1008 @@
+package com.akrc.powerfocus.ui.screens
+
+import androidx.compose.animation.*
+import androidx.compose.foundation.Image
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.PauseCircle
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import coil.compose.rememberAsyncImagePainter
+import com.akrc.powerfocus.data.preferences.ThemeConfig
+import com.akrc.powerfocus.data.preferences.UserPreferencesRepository
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.akrc.powerfocus.ui.components.PermissionBottomSheet
+import com.akrc.powerfocus.ui.components.onboarding.OnboardingStatsBottomSheet
+import com.akrc.powerfocus.ui.components.UserBottomSheet
+import com.akrc.powerfocus.ui.components.PowerFocusHeader
+import com.akrc.powerfocus.ui.components.ConfirmBottomSheet
+import com.akrc.powerfocus.ui.navigation.Screen
+import com.akrc.powerfocus.ui.navigation.navItems
+import com.akrc.powerfocus.ui.screens.focus.FocusScreen
+import com.akrc.powerfocus.ui.screens.home.HomeScreen
+import com.akrc.powerfocus.ui.screens.home.UsageStatsScreen
+import com.akrc.powerfocus.ui.screens.bedtime.BedtimeScreen
+import com.akrc.powerfocus.ui.screens.settings.SettingsScreen
+import com.akrc.powerfocus.ui.viewmodel.FocusViewModel
+import com.akrc.powerfocus.ui.viewmodel.HomeViewModel
+import com.akrc.powerfocus.ui.viewmodel.BedtimeViewModel
+import com.akrc.powerfocus.ui.viewmodel.BedtimeViewModelFactory
+import com.akrc.powerfocus.data.repository.ShieldRepository
+import com.akrc.powerfocus.data.preferences.UserPreferences
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+@Composable
+fun MainScreen(
+    homeViewModel: HomeViewModel,
+    focusViewModel: FocusViewModel,
+    shieldRepository: ShieldRepository,
+    userPreferencesRepository: UserPreferencesRepository,
+    windowSizeClass: WindowSizeClass,
+    initialPackageName: String? = null,
+    onInitialPackageHandled: () -> Unit = {}
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val bedtimeViewModel: BedtimeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+        factory = BedtimeViewModelFactory(context, userPreferencesRepository, shieldRepository)
+    )
+    val batteryViewModel: com.akrc.powerfocus.ui.viewmodel.BatteryViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+        factory = com.akrc.powerfocus.ui.viewmodel.BatteryViewModelFactory(context)
+    )
+    val navController = rememberNavController()
+
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+    val currentDestination = navBackStackEntry?.destination
+
+    var activeTabRoute by rememberSaveable { mutableStateOf(Screen.Home.route) }
+    LaunchedEffect(currentDestination) {
+        navItems.find { item ->
+            currentDestination?.hierarchy?.any { it.route == item.route } == true
+        }?.let {
+            activeTabRoute = it.route
+        }
+    }
+
+    LaunchedEffect(initialPackageName) {
+        if (initialPackageName != null) {
+            val currentDetailRoute = Screen.AppDetail.createRoute(initialPackageName)
+            if (currentRoute != currentDetailRoute) {
+                navController.navigate(currentDetailRoute) {
+                    val homeRoute = Screen.Home.route
+                    if (currentRoute != null &&
+                        currentRoute != homeRoute && 
+                        !currentRoute.startsWith("app_detail")) {
+                        popUpTo(navController.graph.findStartDestination().id) {
+                            saveState = true
+                        }
+                    }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            }
+            onInitialPackageHandled()
+        }
+    }
+
+    val isDeepScreen =
+        currentRoute == Screen.UsageStats.route ||
+                currentRoute == Screen.Bedtime.route ||
+                currentRoute == Screen.Battery.route ||
+                currentRoute == Screen.DatabaseDebug.route ||
+                currentRoute == Screen.DataRepairment.route ||
+                currentRoute == Screen.FontTest.route ||
+                currentRoute == Screen.GSFlexCustomizer.route ||
+                currentRoute == Screen.SystemUsageDebug.route ||
+                currentRoute?.startsWith("settings_category") == true ||
+                currentRoute?.startsWith("app_detail") == true
+
+    val enterAlwaysScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val pinnedScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+
+    val scrollBehavior = if (isDeepScreen) pinnedScrollBehavior else enterAlwaysScrollBehavior
+
+    LaunchedEffect(currentRoute) {
+        if (!isDeepScreen) {
+            enterAlwaysScrollBehavior.state.heightOffset = 0f
+            enterAlwaysScrollBehavior.state.contentOffset = 0f
+        }
+    }
+
+    val preferences by userPreferencesRepository.userPreferencesFlow.collectAsState(
+        initial = UserPreferences()
+    )
+    val homeUiState by homeViewModel.uiState.collectAsState()
+    val focusUiState by focusViewModel.uiState.collectAsState()
+
+    val useNavigationRail = windowSizeClass.widthSizeClass != WindowWidthSizeClass.Compact
+
+    val scope = rememberCoroutineScope()
+    var bedtimeSwitchVisible by remember { mutableStateOf(false) }
+    var bedtimeSwitchInLayout by remember { mutableStateOf(false) }
+    var showPauseSheet by remember { mutableStateOf(false) }
+
+    var showBatchDeleteSheet by remember { mutableStateOf(false) }
+    var showBatchPauseSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(currentRoute, preferences.bedtimeEnabled) {
+        val isBedtimeScreen = currentRoute == Screen.Bedtime.route
+        val shouldShow = isBedtimeScreen && preferences.bedtimeEnabled
+
+        if (shouldShow) {
+            if (!bedtimeSwitchInLayout) {
+                bedtimeSwitchInLayout = true
+                delay(1200)
+            }
+            bedtimeSwitchVisible = true
+        } else {
+            if (bedtimeSwitchVisible) {
+                bedtimeSwitchVisible = false
+                delay(800)
+            }
+            if (bedtimeSwitchInLayout) {
+                delay(1500)
+                bedtimeSwitchInLayout = false
+            }
+        }
+    }
+
+    var showPermissionSheet by remember { mutableStateOf(false) }
+    var showOnboardingStatsSheet by remember { mutableStateOf(false) }
+    var showUserSheet by remember { mutableStateOf(false) }
+
+    fun checkPermissions() {
+        val hasUsageStats = com.akrc.powerfocus.util.hasUsageStatsPermission(context)
+        val hasOverlay = android.provider.Settings.canDrawOverlays(context)
+        val hasNotifications = com.akrc.powerfocus.util.hasNotificationPermission(context)
+        val hasNotificationPolicy = (context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted
+        val hasAccessibility = com.akrc.powerfocus.util.isAccessibilityServiceEnabled(context)
+
+        val mainGranted = hasUsageStats && hasOverlay && hasNotifications && hasNotificationPolicy
+
+        if (!mainGranted) {
+            showPermissionSheet = true
+        }
+        
+        val allOnboardingGranted = mainGranted && (hasAccessibility || preferences.accessibilityDisabled)
+        if (allOnboardingGranted && !preferences.onboardingStatsCompleted) {
+            showOnboardingStatsSheet = true
+        } else if (allOnboardingGranted && !preferences.onboardingUpdateCompleted) {
+            scope.launch { userPreferencesRepository.setOnboardingUpdateCompleted(true) }
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    
+    LaunchedEffect(
+        lifecycleOwner,
+        preferences.accessibilityDisabled,
+        preferences.onboardingStatsCompleted,
+        preferences.onboardingUpdateCompleted,
+        preferences.whitelistInitialized
+    ) {
+        checkPermissions()
+
+        if (!preferences.whitelistInitialized) {
+            val hasUsageStats = com.akrc.powerfocus.util.hasUsageStatsPermission(context)
+            val hasOverlay = android.provider.Settings.canDrawOverlays(context)
+            if (hasUsageStats && hasOverlay) {
+                userPreferencesRepository.initializeDefaultWhitelist()
+            }
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                checkPermissions()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    if (showPermissionSheet) {
+        PermissionBottomSheet(
+            preferencesRepository = userPreferencesRepository,
+            onDismissRequest = {
+                showPermissionSheet = false
+                scope.launch { userPreferencesRepository.initializeDefaultWhitelist() }
+                if (!preferences.onboardingStatsCompleted) {
+                    showOnboardingStatsSheet = true
+                } else if (!preferences.onboardingUpdateCompleted) {
+                    scope.launch { userPreferencesRepository.setOnboardingUpdateCompleted(true) }
+                }
+            },
+            onAllPermissionsGranted = {
+                showPermissionSheet = false
+                scope.launch { userPreferencesRepository.initializeDefaultWhitelist() }
+                if (!preferences.onboardingStatsCompleted) {
+                    showOnboardingStatsSheet = true
+                } else if (!preferences.onboardingUpdateCompleted) {
+                    scope.launch { userPreferencesRepository.setOnboardingUpdateCompleted(true) }
+                }
+            }
+        )
+    }
+
+    if (showOnboardingStatsSheet) {
+        OnboardingStatsBottomSheet(
+            repository = userPreferencesRepository,
+            onDismiss = {
+                showOnboardingStatsSheet = false
+                if (!preferences.onboardingUpdateCompleted) {
+                    scope.launch { userPreferencesRepository.setOnboardingUpdateCompleted(true) }
+                }
+            }
+        )
+    }
+
+    // Onboarding Update Sheet removed as per request to remove Update features
+
+    Row(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        val showNavRail =
+            currentRoute != Screen.UsageStats.route &&
+                    currentRoute != Screen.Bedtime.route &&
+                    currentRoute != Screen.Battery.route &&
+                    currentRoute != Screen.DatabaseDebug.route &&
+                    currentRoute != Screen.DataRepairment.route &&
+                    currentRoute != Screen.FontTest.route &&
+                    currentRoute != Screen.GSFlexCustomizer.route &&
+                    currentRoute != Screen.SystemUsageDebug.route &&
+                    currentRoute?.startsWith("settings_category") == false &&
+                    currentRoute?.startsWith("app_detail") == false
+
+        if (useNavigationRail) {
+            AnimatedVisibility(
+                visible = showNavRail,
+                enter = slideInHorizontally(initialOffsetX = { -it }) + expandHorizontally(expandFrom = Alignment.Start),
+                exit = slideOutHorizontally(targetOffsetX = { -it }) + shrinkHorizontally(shrinkTowards = Alignment.Start)
+            ) {
+                NavigationRail(
+                    modifier = Modifier.fillMaxHeight(),
+                    header = {
+                    }
+                ) {
+                    val currentDestination = navBackStackEntry?.destination
+                    navItems.forEach { screen ->
+                        val selected = activeTabRoute == screen.route
+                        NavigationRailItem(
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
+                                    contentDescription = null
+                                )
+                            },
+                            label = { Text(screen.title) },
+                            selected = selected,
+                            onClick = {
+                                if (currentDestination?.route != screen.route) {
+                                    navController.navigate(screen.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        Scaffold(
+            modifier = Modifier
+                .weight(1f)
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            topBar = {
+                PowerFocusHeader(
+                    currentRoute = currentRoute,
+                    scrollBehavior = scrollBehavior,
+                    isNavRailVisible = useNavigationRail && !isDeepScreen,
+                    userName = preferences.userName,
+                    categoryName = navBackStackEntry?.arguments?.getString("category"),
+                    onBack = { navController.popBackStack() },
+                    navigationIcon = {
+                        AnimatedContent(
+                            targetState = if (currentRoute == Screen.Focus.route) "focus" else "none",
+                            transitionSpec = {
+                                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
+                                        scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)) +
+                                        slideInHorizontally(initialOffsetX = { -it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessLow)))
+                                    .togetherWith(
+                                        fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
+                                        scaleOut(targetScale = 0.92f) +
+                                        slideOutHorizontally(targetOffsetX = { -it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessLow))
+                                    )
+                            },
+                            label = "LeftActionsContent"
+                        ) { state ->
+                            if (state == "focus") {
+                                val isSelected = focusUiState.isSelectionMode
+                                val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                                val isPressed by interactionSource.collectIsPressedAsState()
+                                val scale by animateFloatAsState(
+                                    targetValue = if (isPressed) 0.92f else 1f,
+                                    animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy),
+                                    label = "SelectScale"
+                                )
+
+                                IconButton(
+                                    onClick = { focusViewModel.toggleSelectionMode() },
+                                    modifier = Modifier
+                                        .padding(start = 12.dp)
+                                        .clip(CircleShape)
+                                        .scale(scale),
+                                    interactionSource = interactionSource
+                                ) {
+                                    Icon(
+                                        imageVector = if (isSelected) Icons.Outlined.Close else Icons.Outlined.Checklist,
+                                        contentDescription = "Select",
+                                        tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    actions = {
+                        Box(contentAlignment = Alignment.CenterEnd) {
+                            val isSelectionMode = currentRoute == Screen.Focus.route && focusUiState.isSelectionMode
+                            val hasSelection = focusUiState.selectedShields.isNotEmpty() || focusUiState.selectedSchedules.isNotEmpty()
+
+                            AnimatedContent(
+                                targetState = when {
+                                    isSelectionMode -> "selection"
+                                    currentRoute?.startsWith("app_detail") == true -> "app_detail"
+                                    !isDeepScreen -> "user"
+                                    else -> "none"
+                                },
+                                transitionSpec = {
+                                    (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
+                                            scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)) +
+                                            slideInHorizontally(initialOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessLow)))
+                                        .togetherWith(
+                                            fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
+                                            scaleOut(targetScale = 0.92f) +
+                                            slideOutHorizontally(targetOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessLow))
+                                        )
+                                },
+                                label = "RightActionsContent"
+                            ) { state ->
+                                when (state) {
+                                    "selection" -> {
+                                        Row(
+                                            modifier = Modifier.padding(end = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            IconButton(
+                                                onClick = { showBatchPauseSheet = true },
+                                                enabled = focusUiState.selectedShields.isNotEmpty(),
+                                                modifier = Modifier.size(48.dp).clip(CircleShape)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.PauseCircle,
+                                                    contentDescription = "Pause Selected",
+                                                    tint = if (focusUiState.selectedShields.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                                                )
+                                            }
+                                            IconButton(
+                                                onClick = { showBatchDeleteSheet = true },
+                                                enabled = hasSelection,
+                                                modifier = Modifier.size(48.dp).clip(CircleShape)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Delete,
+                                                    contentDescription = "Delete Selected",
+                                                    tint = if (hasSelection) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
+                                                )
+                                            }
+                                        }
+                                    }
+                                    "app_detail" -> {
+                                        IconButton(
+                                            onClick = { homeViewModel.openSettingsSheet() },
+                                            modifier = Modifier.padding(end = 12.dp).clip(CircleShape)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Edit,
+                                                contentDescription = "Edit App Settings",
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+                                    "user" -> {
+                                        IconButton(
+                                            onClick = { showUserSheet = true },
+                                            modifier = Modifier.padding(end = 12.dp).clip(CircleShape)
+                                        ) {
+                                            if (preferences.profilePictureUri != null) {
+                                                Image(
+                                                    painter = rememberAsyncImagePainter(preferences.profilePictureUri),
+                                                    contentDescription = "User Profile",
+                                                    modifier = Modifier.size(24.dp).clip(CircleShape),
+                                                    contentScale = ContentScale.Crop
+                                                )
+                                            } else {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.AccountCircle,
+                                                    contentDescription = "User Profile"
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (bedtimeSwitchInLayout) {
+                                Box(
+                                    modifier = Modifier
+                                        .padding(end = 16.dp)
+                                        .width(52.dp)
+                                        .height(32.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    androidx.compose.animation.AnimatedVisibility(
+                                        visible = bedtimeSwitchVisible,
+                                        enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                                scaleIn(initialScale = 0.7f, animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)) +
+                                                slideInHorizontally(initialOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
+                                        exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                                scaleOut(targetScale = 0.7f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                                slideOutHorizontally(targetOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
+                                    ) {
+                                        Switch(
+                                            checked = preferences.bedtimeEnabled,
+                                            onCheckedChange = {
+                                                if (preferences.bedtimeEnabled) {
+                                                    showPauseSheet = true
+                                                } else {
+                                                    bedtimeViewModel.setBedtimeEnabled(true)
+                                                }
+                                            },
+                                            thumbContent = {
+                                                val thumbSize by animateDpAsState(
+                                                    targetValue = if (preferences.bedtimeEnabled) 28.dp else 24.dp,
+                                                    animationSpec = spring(
+                                                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                                                        stiffness = Spring.StiffnessMediumLow
+                                                    ),
+                                                    label = "thumb_size"
+                                                )
+
+                                                val iconColor by animateColorAsState(
+                                                    targetValue = if (preferences.bedtimeEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                                                    animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                                                    label = "switch_icon_color"
+                                                )
+
+                                                Box(
+                                                    modifier = Modifier.size(thumbSize),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    AnimatedContent(
+                                                        targetState = preferences.bedtimeEnabled,
+                                                        transitionSpec = {
+                                                            (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                                                    scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow)))
+                                                                .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                                                        scaleOut(targetScale = 0.5f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
+                                                        },
+                                                        label = "switch_icon_anim"
+                                                    ) { isChecked ->
+                                                        Icon(
+                                                            imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
+                                                            tint = iconColor
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                )
+            }
+        ) { innerPadding ->
+            if (showBatchDeleteSheet) {
+                ConfirmBottomSheet(
+                    onDismiss = { showBatchDeleteSheet = false },
+                    onConfirm = {
+                        focusViewModel.deleteSelected()
+                        showBatchDeleteSheet = false
+                    },
+                    leverCount = 3,
+                    showTimeSelection = false
+                )
+            }
+            if (showBatchPauseSheet) {
+                ConfirmBottomSheet(
+                    onDismiss = { showBatchPauseSheet = false },
+                    onConfirm = { hours ->
+                        val minutes = if (hours == null) -1 else hours * 60
+                        focusViewModel.pauseSelected(minutes)
+                        showBatchPauseSheet = false
+                    },
+                    leverCount = 5,
+                    showTimeSelection = true
+                )
+            }
+            if (showPauseSheet) {
+                ConfirmBottomSheet(
+                    onDismiss = { showPauseSheet = false },
+                    onConfirm = { _ ->
+                        bedtimeViewModel.setBedtimeEnabled(false)
+                        showPauseSheet = false
+                    },
+                    leverCount = 10,
+                    puzzleTimeoutSeconds = 10,
+                    showTimeSelection = false
+                )
+            }
+            if (showUserSheet) {
+                UserBottomSheet(
+                    preferences = preferences,
+                    currentStreak = homeUiState.globalCurrentStreak,
+                    bestStreak = homeUiState.globalBestStreak,
+                    repository = userPreferencesRepository,
+                    onDismissRequest = { showUserSheet = false }
+                )
+            }
+            Box(modifier = Modifier.fillMaxSize()) {
+                NavHost(
+                    navController = navController,
+                    startDestination = Screen.Home.route,
+                    modifier = Modifier.fillMaxSize(),
+                    enterTransition = {
+                        val initialRoute = initialState.destination.route
+                        val targetRoute = targetState.destination.route
+
+                        val isTargetDeep =
+                            targetRoute == Screen.UsageStats.route ||
+                                    targetRoute == Screen.Bedtime.route ||
+                                    targetRoute == Screen.Battery.route ||
+                                    targetRoute == Screen.DatabaseDebug.route ||
+                                    targetRoute == Screen.DataRepairment.route ||
+                                    targetRoute == Screen.FontTest.route ||
+                                    targetRoute == Screen.GSFlexCustomizer.route ||
+                                    targetRoute == Screen.SystemUsageDebug.route ||
+                                    targetRoute?.startsWith("settings_category") == true ||
+                                    targetRoute?.startsWith("app_detail") == true
+                        val isInitialDeep =
+                            initialRoute == Screen.UsageStats.route ||
+                                    initialRoute == Screen.Bedtime.route ||
+                                    initialRoute == Screen.Battery.route ||
+                                    initialRoute == Screen.DatabaseDebug.route ||
+                                    initialRoute == Screen.DataRepairment.route ||
+                                    initialRoute == Screen.FontTest.route ||
+                                    initialRoute == Screen.GSFlexCustomizer.route ||
+                                    initialRoute == Screen.SystemUsageDebug.route ||
+                                    initialRoute?.startsWith("settings_category") == true ||
+                                    initialRoute?.startsWith("app_detail") == true
+
+                        val animationSpec = spring<IntOffset>(
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessLow
+                        )
+
+                        if (isTargetDeep) {
+                            slideInHorizontally(
+                                initialOffsetX = { it },
+                                animationSpec = animationSpec
+                            ) + fadeIn()
+                        } else {
+                            val initialIndex = navItems.indexOfFirst { it.route == initialRoute }
+                            val targetIndex = navItems.indexOfFirst { it.route == targetRoute }
+
+                            if (targetIndex > initialIndex) {
+                                slideInHorizontally(
+                                    initialOffsetX = { it },
+                                    animationSpec = animationSpec
+                                ) + fadeIn()
+                            } else {
+                                slideInHorizontally(
+                                    initialOffsetX = { -it },
+                                    animationSpec = animationSpec
+                                ) + fadeIn()
+                            }
+                        }
+                    },
+                    exitTransition = {
+                        val initialRoute = initialState.destination.route
+                        val targetRoute = targetState.destination.route
+
+                        val isTargetDeep =
+                            targetRoute == Screen.UsageStats.route ||
+                                    targetRoute == Screen.Bedtime.route ||
+                                    targetRoute == Screen.Battery.route ||
+                                    targetRoute == Screen.DatabaseDebug.route ||
+                                    targetRoute == Screen.DataRepairment.route ||
+                                    targetRoute == Screen.FontTest.route ||
+                                    targetRoute == Screen.GSFlexCustomizer.route ||
+                                    targetRoute == Screen.SystemUsageDebug.route ||
+                                    targetRoute?.startsWith("settings_category") == true ||
+                                    targetRoute?.startsWith("app_detail") == true
+
+                        val isInitialDeep =
+                            initialRoute == Screen.UsageStats.route ||
+                                    initialRoute == Screen.Bedtime.route ||
+                                    initialRoute == Screen.Battery.route ||
+                                    initialRoute == Screen.DatabaseDebug.route ||
+                                    initialRoute == Screen.DataRepairment.route ||
+                                    initialRoute == Screen.FontTest.route ||
+                                    initialRoute == Screen.GSFlexCustomizer.route ||
+                                    initialRoute == Screen.SystemUsageDebug.route ||
+                                    initialRoute?.startsWith("settings_category") == true ||
+                                    initialRoute?.startsWith("app_detail") == true
+
+                        val animationSpec = spring<IntOffset>(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessLow
+                        )
+
+                        if (isTargetDeep || (isInitialDeep && !isTargetDeep)) {
+                            slideOutHorizontally(
+                                targetOffsetX = { -it / 3 },
+                                animationSpec = animationSpec
+                            ) + fadeOut()
+                        } else {
+                            val initialIndex = navItems.indexOfFirst { it.route == initialRoute }
+                            val targetIndex = navItems.indexOfFirst { it.route == targetRoute }
+
+                            if (targetIndex > initialIndex) {
+                                slideOutHorizontally(
+                                    targetOffsetX = { -it / 3 },
+                                    animationSpec = animationSpec
+                                ) + fadeOut()
+                            } else {
+                                slideOutHorizontally(
+                                    targetOffsetX = { it / 3 },
+                                    animationSpec = animationSpec
+                                ) + fadeOut()
+                            }
+                        }
+                    },
+                    popEnterTransition = {
+                        slideInHorizontally(
+                            initialOffsetX = { -it / 3 },
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioLowBouncy,
+                                stiffness = Spring.StiffnessLow
+                            )
+                        ) + fadeIn()
+                    },
+                    popExitTransition = {
+                        slideOutHorizontally(
+                            targetOffsetX = { it },
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioLowBouncy,
+                                stiffness = Spring.StiffnessLow
+                            )
+                        ) + fadeOut()
+                    }
+                ) {
+                    composable(Screen.Home.route) {
+                        HomeScreen(
+                            homeViewModel,
+                            userPreferencesRepository,
+                            innerPadding,
+                            onSeeFullList = { navController.navigate(Screen.UsageStats.route) },
+                            onAppClick = { packageName ->
+                                navController.navigate(Screen.AppDetail.createRoute(packageName))
+                            },
+                            onBedtimeClick = { navController.navigate(Screen.Bedtime.route) },
+                            onBatteryClick = { navController.navigate(Screen.Battery.route) }
+                        )
+                    }
+                    composable(Screen.Battery.route) {
+                        com.akrc.powerfocus.ui.screens.home.BatteryScreen(
+                            viewModel = batteryViewModel,
+                            innerPadding = innerPadding
+                        )
+                    }
+                    composable(Screen.Focus.route) {
+                        FocusScreen(
+                            focusViewModel,
+                            innerPadding,
+                            onAppClick = { packageName ->
+                                navController.navigate(Screen.AppDetail.createRoute(packageName))
+                            }
+                        )
+                    }
+                    composable(Screen.Settings.route) {
+                        SettingsScreen(
+                            preferencesRepository = userPreferencesRepository,
+                            innerPadding = innerPadding,
+                            navController = navController,
+                            onOpenPermissions = { showPermissionSheet = true }
+                        )
+                    }
+                    composable(Screen.Bedtime.route) {
+                        BedtimeScreen(bedtimeViewModel, innerPadding)
+                    }
+                    composable(Screen.UsageStats.route) {
+                        UsageStatsScreen(
+                            viewModel = homeViewModel,
+                            userPreferencesRepository = userPreferencesRepository,
+                            innerPadding = innerPadding,
+                            showDatabaseIndicator = preferences.showDatabaseIndicator,
+                            onAppClick = { packageName ->
+                                navController.navigate(Screen.AppDetail.createRoute(packageName))
+                            }
+                        )
+                    }
+                    composable(Screen.DatabaseDebug.route) {
+                        com.akrc.powerfocus.ui.screens.settings.DatabaseDebugScreen(
+                            viewModel = homeViewModel,
+                            innerPadding = innerPadding,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+                    composable(Screen.DataRepairment.route) {
+                        com.akrc.powerfocus.ui.screens.settings.DataRepairmentScreen(
+                            viewModel = homeViewModel,
+                            innerPadding = innerPadding
+                        )
+                    }
+                    composable(Screen.FontTest.route) {
+                        com.akrc.powerfocus.ui.screens.home.FontTestScreen(
+                            onBack = { navController.popBackStack() },
+                            innerPadding = innerPadding
+                        )
+                    }
+                    composable(Screen.GSFlexCustomizer.route) {
+                        com.akrc.powerfocus.ui.screens.settings.GSFlexCustomizerScreen(
+                            repository = userPreferencesRepository,
+                            onBack = { navController.popBackStack() },
+                            innerPadding = innerPadding
+                        )
+                    }
+                    composable(Screen.SystemUsageDebug.route) {
+                        com.akrc.powerfocus.ui.screens.settings.SystemUsageDebugScreen(
+                            viewModel = homeViewModel,
+                            innerPadding = innerPadding,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+                    composable(
+                        route = Screen.AppDetail.route,
+                        arguments = listOf(androidx.navigation.navArgument("packageName") {
+                            type = androidx.navigation.NavType.StringType
+                        })
+                    ) { backStackEntry ->
+                        val packageName = backStackEntry.arguments?.getString("packageName") ?: ""
+                        com.akrc.powerfocus.ui.screens.home.AppDetailScreen(
+                            packageName = packageName,
+                            viewModel = homeViewModel,
+                            userPreferencesRepository = userPreferencesRepository,
+                            innerPadding = innerPadding
+                        )
+                    }
+                    composable(
+                        route = Screen.SettingsCategory.route,
+                        arguments = listOf(androidx.navigation.navArgument("category") {
+                            type = androidx.navigation.NavType.StringType
+                        })
+                    ) { backStackEntry ->
+                        val category = backStackEntry.arguments?.getString("category") ?: ""
+                        com.akrc.powerfocus.ui.screens.settings.SettingsCategoryScreen(
+                            category = category,
+                            preferencesRepository = userPreferencesRepository,
+                            navController = navController,
+                            innerPadding = innerPadding,
+                            onOpenPermissions = { showPermissionSheet = true },
+                            onTriggerOnboardingStats = { showOnboardingStatsSheet = true }
+                        )
+                    }
+                }
+
+                if (!useNavigationRail) {
+                    val showBottomBar =
+                    currentRoute != Screen.UsageStats.route &&
+                            currentRoute != Screen.Bedtime.route &&
+                            currentRoute != Screen.Battery.route &&
+                            currentRoute != Screen.DatabaseDebug.route &&
+                            currentRoute != Screen.DataRepairment.route &&
+                            currentRoute != Screen.FontTest.route &&
+                            currentRoute != Screen.GSFlexCustomizer.route &&
+                            currentRoute != Screen.SystemUsageDebug.route &&
+                            currentRoute?.startsWith("settings_category") == false &&
+                            currentRoute?.startsWith("app_detail") == false
+
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = showBottomBar,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        enter = slideInVertically(initialOffsetY = { it }) + expandVertically(expandFrom = Alignment.Top),
+                        exit = slideOutVertically(targetOffsetY = { it }) + shrinkVertically(shrinkTowards = Alignment.Top)
+                    ) {
+                        AnimatedContent(
+                            targetState = preferences.floatingTabBarEnabled,
+                            transitionSpec = {
+                                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
+                                        scaleIn(initialScale = 0.92f, animationSpec = spring(stiffness = Spring.StiffnessLow)))
+                                    .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
+                                            scaleOut(targetScale = 0.92f, animationSpec = spring(stiffness = Spring.StiffnessLow)))
+                            },
+                            label = "TabBarTransition"
+                        ) { isFloating ->
+                            if (isFloating) {
+                                val currentDestination = navBackStackEntry?.destination
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 36.dp),
+                                    contentAlignment = Alignment.BottomCenter
+                                ) {
+                                    HorizontalFloatingToolbar(
+                                        expanded = true,
+                                        modifier = Modifier
+                                            .animateContentSize()
+                                            .height(68.dp),
+                                        shape = RoundedCornerShape(100),
+                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                                        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+                                            toolbarContainerColor = MaterialTheme.colorScheme.primaryContainer
+                                        )
+                                    ) {
+                                        navItems.forEach { screen ->
+                                            val selected = activeTabRoute == screen.route
+                                            ShortNavigationBarItem(
+                                                selected = selected,
+                                                onClick = {
+                                                    if (currentDestination?.route != screen.route) {
+                                                        navController.navigate(screen.route) {
+                                                            popUpTo(navController.graph.findStartDestination().id) {
+                                                                saveState = true
+                                                            }
+                                                            launchSingleTop = true
+                                                            restoreState = true
+                                                        }
+                                                    }
+                                                },
+                                                icon = {
+                                                    val extraHeight by animateDpAsState(
+                                                        targetValue = if (selected) 16.dp else 0.dp,
+                                                        animationSpec = spring(
+                                                            dampingRatio = Spring.DampingRatioLowBouncy,
+                                                            stiffness = Spring.StiffnessLow
+                                                        ),
+                                                        label = "indicatorHeight"
+                                                    )
+                                                    Box(
+                                                        modifier = Modifier.height(26.dp + extraHeight),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
+                                                            contentDescription = screen.title,
+                                                            modifier = Modifier.size(26.dp)
+                                                        )
+                                                    }
+                                                },
+                                                label = {
+                                                    androidx.compose.animation.AnimatedVisibility(
+                                                        visible = selected,
+                                                        enter = fadeIn() + slideInHorizontally(
+                                                            initialOffsetX = { -15 },
+                                                            animationSpec = spring(
+                                                                dampingRatio = Spring.DampingRatioLowBouncy,
+                                                                stiffness = Spring.StiffnessLow
+                                                            )
+                                                        ) + expandHorizontally(expandFrom = Alignment.Start),
+                                                        exit = fadeOut() + slideOutHorizontally(
+                                                            targetOffsetX = { -15 }) + shrinkHorizontally(
+                                                            shrinkTowards = Alignment.Start
+                                                        )
+                                                    ) {
+                                                        Text(
+                                                            text = screen.title,
+                                                            style = MaterialTheme.typography.titleMedium,
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            maxLines = 1,
+                                                            modifier = Modifier.padding(start = 2.dp, end = 4.dp)
+                                                        )
+                                                    }
+                                                },
+                                                iconPosition = NavigationItemIconPosition.Start,
+                                                colors = ShortNavigationBarItemDefaults.colors(
+                                                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                                                    selectedTextColor = MaterialTheme.colorScheme.onPrimary,
+                                                    selectedIndicatorColor = MaterialTheme.colorScheme.primary,
+                                                    unselectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    unselectedTextColor = Color.Transparent
+                                                ),
+                                                modifier = Modifier
+                                                    .padding(horizontal = 4.dp)
+                                                    .fillMaxHeight()
+                                            )
+                                        }
+                                    }
+                                }
+                            } else {
+                                NavigationBar(
+                                    containerColor = MaterialTheme.colorScheme.surface
+                                ) {
+                                    navItems.forEach { screen ->
+                                        val selected = activeTabRoute == screen.route
+                                        NavigationBarItem(
+                                            icon = {
+                                                Icon(
+                                                    imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
+                                                    contentDescription = null
+                                                )
+                                            },
+                                            label = { Text(screen.title) },
+                                            selected = selected,
+                                            onClick = {
+                                                if (currentDestination?.route != screen.route) {
+                                                    navController.navigate(screen.route) {
+                                                        popUpTo(navController.graph.findStartDestination().id) {
+                                                            saveState = true
+                                                        }
+                                                        launchSingleTop = true
+                                                        restoreState = true
+                                                    }
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

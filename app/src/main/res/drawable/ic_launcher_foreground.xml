@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Shield Outline -->
+    <path
+        android:pathData="M54,15c-15,0 -30,5 -30,20c0,25 30,58 30,58s30,-33 30,-58c0,-15 -15,-20 -30,-20z"
+        android:strokeWidth="4"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="24"
+                android:startY="54"
+                android:endX="84"
+                android:endY="54"
+                android:type="linear">
+                <item android:offset="0" android:color="#00B0FF" /> <!-- Cyan -->
+                <item android:offset="1" android:color="#76FF03" /> <!-- Lime -->
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Hourglass Body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42,35h24v4c0,4 -4,8 -8,12c4,4 8,8 8,12v4h-24v-4c0,-4 4,-8 8,-12c-4,-4 -8,-8 -8,-12v-4zM45,38v1c0,2.5 3,5.5 6,8c3,-2.5 6,-5.5 6,-8v-1h-12zM51,55c-3,2.5 -6,5.5 -6,8v1h12v-1c0,-2.5 -3,-5.5 -6,-8z" />
+
+    <!-- Sand in Hourglass -->
+    <path
+        android:pathData="M45,39v0.5c0,2 3,4.5 6,7c3,-2.5 6,-5 6,-7v-0.5h-12z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="45"
+                android:startY="39"
+                android:endX="57"
+                android:endY="47"
+                android:type="linear">
+                <item android:offset="0" android:color="#00E5FF" />
+                <item android:offset="1" android:color="#2979FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M51,56c-3,2.5 -6,5.5 -6,8v0.5h12v-0.5c0,-2.5 -3,-5.5 -6,-8z">
+         <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="45"
+                android:startY="56"
+                android:endX="57"
+                android:endY="65"
+                android:type="linear">
+                <item android:offset="0" android:color="#00E5FF" />
+                <item android:offset="1" android:color="#2979FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Lightning Bolt -->
+    <path
+        android:fillColor="#FFEA00"
+        android:pathData="M56,45l-10,12h7l-3,10l12,-14h-7l4,-8z" />
+</vector>
