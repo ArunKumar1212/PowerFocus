@@ -1,17 +1,35 @@
 <div align="center">
 
-<img src="assets/powerfocus-logo.png" width="180">
+<img src="assets/powerfocus-logo.png" width="180" alt="PowerFocus Logo">
 
-# PowerFocus
+# ⚡ PowerFocus
 
 ### Focus Better • Use Less • Achieve More
 
 A modern Android digital wellbeing platform that helps you reduce distractions, control screen time, build healthier habits, and understand your device through powerful battery analytics and productivity tools.
 
-![Android](https://img.shields.io/badge/Android-Native-success)
-![Kotlin](https://img.shields.io/badge/Kotlin-Modern-purple)
-![Material Design](https://img.shields.io/badge/Material%20Design-M3-blue)
-![Status](https://img.shields.io/badge/Status-Active-brightgreen)
+<p>
+<img src="https://img.shields.io/badge/Android-Native-success">
+<img src="https://img.shields.io/badge/Kotlin-Modern-purple">
+<img src="https://img.shields.io/badge/Material%20Design-M3-blue">
+<img src="https://img.shields.io/badge/Status-Active-brightgreen">
+</p>
+
+</div>
+
+---
+
+<p align="center">
+  <img src="screenshots/home.jpg" width="250">
+  <img src="screenshots/battery.jpg" width="250">
+  <img src="screenshots/focus.jpg" width="250">
+</p>
+
+<div align="center">
+
+### Your Digital Wellbeing Companion
+
+Screen Time Control • Focus Shields • Battery Intelligence • Bedtime Management
 
 </div>
 
@@ -19,84 +37,97 @@ A modern Android digital wellbeing platform that helps you reduce distractions, 
 
 # 🚀 Overview
 
-PowerFocus is designed for users who want more control over their digital habits.
+PowerFocus is a modern digital wellbeing application designed for users who want greater control over their smartphone usage.
 
-Instead of simply showing screen time statistics, PowerFocus actively helps you build healthier usage patterns through intelligent app limits, focus shields, bedtime routines, usage analytics, and battery intelligence tools.
+Instead of simply displaying screen-time statistics, PowerFocus actively helps users build healthier digital habits through intelligent app limits, focus shields, bedtime routines, usage analytics, productivity tools, and advanced battery diagnostics.
 
-Whether you're trying to reduce social media usage, stay productive during work hours, or better understand how your device behaves throughout the day, PowerFocus gives you the tools to do it.
+Whether you're trying to reduce social media usage, stay productive during work hours, improve your sleep schedule, or better understand your device's battery performance, PowerFocus gives you the tools to achieve it.
 
 ---
 
-# ✨ Key Features
+# ✨ Core Features
 
 ## 🎯 Digital Wellbeing
 
-- Daily screen-time targets
-- Screen-time budget tracking
-- Usage trends and insights
-- Historical activity analysis
-- Most-used apps monitoring
-- Personalized dashboard
+Stay aware of how you use your device.
+
+### Features
+
+- Daily Screen Time Targets
+- Screen Time Budget Tracking
+- Usage Trend Monitoring
+- Historical Activity Analysis
+- Most Used Apps Overview
+- Personalized Dashboard
 
 ---
 
 ## 🛡️ Focus Shields
 
-Create limits for distracting applications and stay accountable.
+Create usage limits for distracting applications and stay accountable.
 
-Features include:
+### Includes
 
-- Per-app daily limits
-- Shield streak tracking
-- Remaining usage indicators
-- App-level analytics
-- Focus schedules
-- Visual progress tracking
+- Per-App Daily Limits
+- Remaining Usage Tracking
+- Shield Progress Indicators
+- Shield Streak Tracking
+- App-Level Statistics
+- Focus Scheduling
 
 ---
 
 ## ⚡ Emergency Recharge System
 
-Need additional usage time?
+Need additional time?
 
-PowerFocus includes an Emergency Recharge system that allows controlled temporary access without completely bypassing your digital wellbeing goals.
+PowerFocus includes a controlled Emergency Recharge system that allows limited temporary access without completely bypassing your digital wellbeing goals.
+
+### Benefits
+
+- Controlled Usage Extension
+- Prevents Unlimited Bypassing
+- Encourages Responsible Usage
+- Fully Configurable
 
 ---
 
 ## 🌙 Bedtime Mode
 
-Build healthier nighttime habits.
+Build healthier nighttime routines and improve sleep consistency.
 
-Features include:
+### Features
 
-- Custom bedtime schedules
-- Repeat day configuration
-- Bedtime streak tracking
-- Night usage monitoring
-- Sleep consistency insights
+- Custom Bedtime Schedules
+- Repeat Day Configuration
+- Bedtime Streak Tracking
+- Night Activity Monitoring
+- Sleep Habit Analytics
 
 ---
 
 ## 📊 Advanced Usage Analytics
 
-Gain deeper insight into your digital behavior.
+Understand your digital behavior through visual insights.
 
-Includes:
+### Analytics Available
 
-- Hourly usage analysis
-- Daily activity breakdown
-- Usage trends
-- Historical tracking
-- Activity snapshots
-- Shield performance statistics
+- Hourly Usage Analysis
+- Daily Activity Breakdown
+- Usage Distribution
+- Historical Trends
+- App Activity Snapshots
+- Shield Performance Metrics
 
 ---
 
 ## 🔋 Battery Intelligence
 
-One of PowerFocus's biggest additions.
+One of PowerFocus's standout features.
 
-Monitor:
+Monitor detailed battery information directly from within the app.
+
+### Battery Information Available
 
 - Battery Percentage
 - Battery Health
@@ -108,29 +139,35 @@ Monitor:
 - Real-Time Current Flow
 - Live Battery Diagnostics
 
-Unlike most digital wellbeing applications, PowerFocus combines productivity tools with battery monitoring in a single experience.
+Unlike most digital wellbeing applications, PowerFocus combines productivity tools and battery intelligence in a single experience.
 
 ---
 
 ## ⚙️ Productivity Controls
 
-Additional tools include:
+Additional tools designed to reduce distractions and improve focus.
+
+### Includes
 
 - App Opening Delay
 - Emergency Recharge Time
 - App Whitelisting
 - Accessibility Integration
-- Daily Screen Time Targets
+- Daily Usage Targets
 - Focus Scheduling
 
 ---
 
 ## 👤 Personalization
 
+Customize the experience to fit your needs.
+
+### Features
+
 - User Profile Support
 - Profile Picture Support
-- Personalized Experience
-- Custom Settings
+- Personalized Dashboard
+- User Preferences
 
 ---
 
@@ -140,31 +177,39 @@ Additional tools include:
 
 Track your daily usage budget, trends, screen-time history, and top-used apps.
 
-![Home](screenshots/home.png)
+<p align="center">
+  <img src="screenshots/home.jpg" width="280">
+</p>
 
 ---
 
-## Focus & Shields
+## Focus & Active Shields
 
 Create app limits, monitor remaining usage, and stay accountable.
 
-![Focus](screenshots/focus.png)
+<p align="center">
+  <img src="screenshots/focus.jpg" width="280">
+</p>
 
 ---
 
 ## App-Level Analytics
 
-Detailed statistics, streak tracking, and usage history.
+View detailed statistics, streaks, trends, and usage history.
 
-![App Details](screenshots/app-details.png)
+<p align="center">
+  <img src="screenshots/app-details.jpg" width="280">
+</p>
 
 ---
 
 ## Battery Intelligence
 
-Monitor your battery's health and performance in real time.
+Monitor battery health and performance in real time.
 
-![Battery](screenshots/battery.png)
+<p align="center">
+  <img src="screenshots/battery.jpg" width="280">
+</p>
 
 ---
 
@@ -172,7 +217,9 @@ Monitor your battery's health and performance in real time.
 
 Visualize usage patterns and productivity trends.
 
-![Stats](screenshots/stats.png)
+<p align="center">
+  <img src="screenshots/stats.jpg" width="280">
+</p>
 
 ---
 
@@ -180,7 +227,9 @@ Visualize usage patterns and productivity trends.
 
 Build healthier nighttime routines and improve consistency.
 
-![Bedtime](screenshots/bedtime.png)
+<p align="center">
+  <img src="screenshots/bedtime.jpg" width="280">
+</p>
 
 ---
 
@@ -188,7 +237,9 @@ Build healthier nighttime routines and improve consistency.
 
 PowerFocus intervenes when usage limits are reached.
 
-![Shield](screenshots/shield.png)
+<p align="center">
+  <img src="screenshots/shield.jpg" width="280">
+</p>
 
 ---
 
@@ -218,11 +269,23 @@ Open the project using Android Studio and run it on a supported Android device.
 
 PowerFocus aims to help users build healthier relationships with technology through:
 
-- Intentional device usage
-- Reduced distractions
-- Better sleep habits
-- Improved productivity
-- Increased awareness of digital behavior
+- Intentional Device Usage
+- Reduced Digital Distractions
+- Better Sleep Habits
+- Improved Productivity
+- Greater Awareness of Digital Behavior
+- Better Battery Insights
+
+---
+
+# 🔮 Future Plans
+
+- Enhanced Focus Scheduling
+- Additional Battery Analytics
+- Better Statistics & Reports
+- Cloud Backup Options
+- More Personalization Features
+- Expanded Productivity Tools
 
 ---
 
@@ -234,7 +297,7 @@ Special thanks to:
 
 https://github.com/1372Slash/Zenith
 
-PowerFocus expands on that foundation with additional features, bug fixes, battery intelligence tools, personalization improvements, UI refinements, and overall experience enhancements.
+PowerFocus expands on that foundation with additional battery monitoring features, user profile support, bug fixes, UI improvements, personalization features, and overall experience enhancements.
 
 ---
 
@@ -257,10 +320,10 @@ https://github.com/ArunKumar1212/PowerFocus
 If you find PowerFocus useful:
 
 🌟 Star the repository  
-🐛 Report bugs  
+🐛 Report issues  
 💡 Suggest features  
 🚀 Share feedback
 
-### Focus Better. Use Less. Achieve More.
+### Focus Better • Use Less • Achieve More
 
 </div>
